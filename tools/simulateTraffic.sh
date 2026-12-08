@@ -17,7 +17,10 @@ request() {
   echo "  $label -> $(curl -s -o /dev/null -w '%{http_code}' "$@")"
 }
 
-admin_token=$(curl -s -X PUT $host/api/auth -d '{"email":"a@jwt.com", "password":"admin"}' -H "$json" | jq -r '.token')
+# Administrator credentials come from the environment; see generateUsers.sh.
+admin_email=${ADMIN_EMAIL:?set ADMIN_EMAIL to an existing administrator email}
+admin_password=${ADMIN_PASSWORD:?set ADMIN_PASSWORD to the administrator password}
+admin_token=$(curl -s -X PUT $host/api/auth -d "{\"email\":\"$admin_email\", \"password\":\"$admin_password\"}" -H "$json" | jq -r '.token')
 
 for round in $(seq 1 $rounds); do
   echo "Round $round of $rounds"

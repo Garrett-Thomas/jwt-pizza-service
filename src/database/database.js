@@ -419,10 +419,8 @@ class DB {
           await connection.query(statement);
         }
 
-        if (!dbExists) {
-          const defaultAdmin = { name: '常用名字', email: 'a@jwt.com', password: 'admin', roles: [{ role: Role.Admin }] };
-          this.addUser(defaultAdmin);
-        }
+        // No default accounts are seeded. Create the first administrator explicitly with
+        // `node init.js <name> <email> <password>`, so no published password ever reaches a deployment.
       } finally {
         connection.end();
       }

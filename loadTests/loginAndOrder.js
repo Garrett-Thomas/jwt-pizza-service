@@ -99,7 +99,8 @@ export function scenario_1() {
     sleep(3)
 
     // Login: capture the auth token from the response instead of hard-coding it.
-    response = http.put(`${SERVICE}/api/auth`, '{"email":"a@jwt.com","password":"admin"}', {
+    // Credentials come from the environment: k6 run -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=...
+    response = http.put(`${SERVICE}/api/auth`, JSON.stringify({ email: __ENV.ADMIN_EMAIL, password: __ENV.ADMIN_PASSWORD }), {
       headers: serviceHeaders('pizza-service.garywaters.click', null, {
         'Content-Type': 'application/json',
       }),

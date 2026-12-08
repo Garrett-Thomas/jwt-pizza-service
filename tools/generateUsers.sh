@@ -7,12 +7,21 @@ if [ -z "$1" ]; then
 fi
 host=$1
 
-response=$(curl -s -X PUT $host/api/auth -d '{"email":"a@jwt.com", "password":"admin"}' -H 'Content-Type: application/json')
+# Credentials come from the environment; nothing usable is committed to this public repository.
+# The administrator must already exist (see src/init.js).
+admin_email=${ADMIN_EMAIL:?set ADMIN_EMAIL to an existing administrator email}
+admin_password=${ADMIN_PASSWORD:?set ADMIN_PASSWORD to the administrator password}
+diner_email=${DINER_EMAIL:-d@jwt.com}
+diner_password=${DINER_PASSWORD:-$(openssl rand -hex 8)}
+franchisee_email=${FRANCHISEE_EMAIL:-f@jwt.com}
+franchisee_password=${FRANCHISEE_PASSWORD:-$(openssl rand -hex 8)}
+
+response=$(curl -s -X PUT $host/api/auth -d "{\"email\":\"$admin_email\", \"password\":\"$admin_password\"}" -H 'Content-Type: application/json')
 token=$(echo $response | jq -r '.token')
 
 # Add users
-curl -X POST $host/api/auth -d '{"name":"pizza diner", "email":"d@jwt.com", "password":"diner"}' -H 'Content-Type: application/json'
-curl -X POST $host/api/auth -d '{"name":"pizza franchisee", "email":"f@jwt.com", "password":"franchisee"}' -H 'Content-Type: application/json'
+curl -X POST $host/api/auth -d "{\"name\":\"pizza diner\", \"email\":\"$diner_email\", \"password\":\"$diner_password\"}" -H 'Content-Type: application/json'
+curl -X POST $host/api/auth -d "{\"name\":\"pizza franchisee\", \"email\":\"$franchisee_email\", \"password\":\"$franchisee_password\"}" -H 'Content-Type: application/json'
 
 # Add menu
 curl -X PUT $host/api/order/menu -H 'Content-Type: application/json' -d '{ "title":"Veggie", "description": "A garden of delight", "image":"pizza1.png", "price": 0.0038 }'  -H "Authorization: Bearer $token"
@@ -22,8 +31,9 @@ curl -X PUT $host/api/order/menu -H 'Content-Type: application/json' -d '{ "titl
 curl -X PUT $host/api/order/menu -H 'Content-Type: application/json' -d '{ "title":"Charred Leopard", "description": "For those with a darker side", "image":"pizza5.png", "price": 0.0099 }'  -H "Authorization: Bearer $token"
 
 # Add franchise and store
-curl -X POST $host/api/franchise -H 'Content-Type: application/json' -d '{"name": "pizzaPocket", "admins": [{"email": "f@jwt.com"}]}'  -H "Authorization: Bearer $token"
+curl -X POST $host/api/franchise -H 'Content-Type: application/json' -d "{\"name\": \"pizzaPocket\", \"admins\": [{\"email\": \"$franchisee_email\"}]}"  -H "Authorization: Bearer $token"
 curl -X POST $host/api/franchise/1/store -H 'Content-Type: application/json' -d '{"franchiseId": 1, "name":"SLC"}'  -H "Authorization: Bearer $token"
 
 echo "Database data generated"
+echo "test accounts: $diner_email / $diner_password, $franchisee_email / $franchisee_password"
 
