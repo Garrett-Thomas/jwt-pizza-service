@@ -56,24 +56,48 @@ class DB {
     }
   }
 
+  // Authenticates an email/password pair. Both must match: a missing password is never a valid login.
   async getUser(email, password) {
     const connection = await this.getConnection();
     try {
-      const userResult = await this.query(connection, `SELECT * FROM user WHERE email=?`, [email]);
-      const user = userResult[0];
-      if (!user || (password && !(await bcrypt.compare(password, user.password)))) {
+      if (!email || !password) {
         throw new StatusCodeError('unknown user', 404);
       }
 
-      const roleResult = await this.query(connection, `SELECT * FROM userRole WHERE userId=?`, [user.id]);
-      const roles = roleResult.map((r) => {
-        return { objectId: r.objectId || undefined, role: r.role };
-      });
+      const userResult = await this.query(connection, `SELECT * FROM user WHERE email=?`, [email]);
+      const user = userResult[0];
+      if (!user || !(await bcrypt.compare(password, user.password))) {
+        throw new StatusCodeError('unknown user', 404);
+      }
 
-      return { ...user, roles: roles, password: undefined };
+      return { ...user, roles: await this.getRoles(connection, user.id), password: undefined };
     } finally {
       connection.end();
     }
+  }
+
+  // Read a user by primary key. Use this whenever the id is already known: it never depends on an
+  // email (which is not unique) or on the caller supplying a password.
+  async getUserById(userId) {
+    const connection = await this.getConnection();
+    try {
+      const userResult = await this.query(connection, `SELECT * FROM user WHERE id=?`, [userId]);
+      const user = userResult[0];
+      if (!user) {
+        throw new StatusCodeError('unknown user', 404);
+      }
+
+      return { ...user, roles: await this.getRoles(connection, user.id), password: undefined };
+    } finally {
+      connection.end();
+    }
+  }
+
+  async getRoles(connection, userId) {
+    const roleResult = await this.query(connection, `SELECT * FROM userRole WHERE userId=?`, [userId]);
+    return roleResult.map((r) => {
+      return { objectId: r.objectId || undefined, role: r.role };
+    });
   }
 
   async getUsers(page = 0, limit = 10, nameFilter = '*') {
@@ -91,10 +115,7 @@ class DB {
       }
 
       for (const user of users) {
-        const roleResult = await this.query(connection, `SELECT * FROM userRole WHERE userId=?`, [user.id]);
-        user.roles = roleResult.map((r) => {
-          return { objectId: r.objectId || undefined, role: r.role };
-        });
+        user.roles = await this.getRoles(connection, user.id);
       }
       return [users, more];
     } finally {
@@ -120,7 +141,8 @@ class DB {
         const query = `UPDATE user SET ${params.join(', ')} WHERE id=${userId}`;
         await this.query(connection, query);
       }
-      return this.getUser(email, password);
+      // Re-read by id: the caller may not have supplied a password, and email is not unique.
+      return this.getUserById(userId);
     } finally {
       connection.end();
     }
