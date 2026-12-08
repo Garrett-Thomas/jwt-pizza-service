@@ -4,7 +4,6 @@ const orderRouter = require('./routes/orderRouter.js');
 const franchiseRouter = require('./routes/franchiseRouter.js');
 const userRouter = require('./routes/userRouter.js');
 const version = require('./version.json');
-const config = require('./config.js');
 const requestCounter = require('./middlewares/requestCounter.js');
 const latencyTracker = require('./middlewares/latencyTracker.js');
 const activeUserTracker = require('./middlewares/activeUserTracker.js');
@@ -32,11 +31,12 @@ apiRouter.use('/user', userRouter);
 apiRouter.use('/order', orderRouter);
 apiRouter.use('/franchise', franchiseRouter);
 
+// Public API documentation. It must describe the API only: never echo internal configuration such as
+// the database host or the factory endpoint (see pentest/05).
 apiRouter.use('/docs', (req, res) => {
   res.json({
     version: version.version,
     endpoints: [...authRouter.docs, ...userRouter.docs, ...orderRouter.docs, ...franchiseRouter.docs],
-    config: { factory: config.factory.url, db: config.db.connection.host },
   });
 });
 
