@@ -278,6 +278,11 @@ class DB {
   async getFranchises(authUser, page = 0, limit = 10, nameFilter = '*') {
     const connection = await this.getConnection();
 
+    // page/limit arrive from the query string and are concatenated into the statement below, so they
+    // must be integers by the time the query is built. Anything else falls back to the defaults.
+    page = Math.max(0, Math.trunc(Number(page)) || 0);
+    limit = Math.min(100, Math.max(1, Math.trunc(Number(limit)) || 10));
+
     const offset = page * limit;
     nameFilter = nameFilter.replace(/\*/g, '%');
 
