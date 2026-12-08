@@ -5,3 +5,6 @@ config.js
 coverage
 dist
 service.log
+
+# local penetration test scripts
+pentest/
