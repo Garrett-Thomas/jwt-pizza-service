@@ -44,6 +44,9 @@ test('create franchise, get user franchises, create store, delete store, delete 
         .set('Authorization', `Bearer ${adminToken}`);
     expect(deleteStoreRes.body).toEqual({ message: 'store deleted' });
 
-    const deleteFranchiseRes = await request(app).delete(`/api/franchise/${createRes.body.id}`);
+    const deleteFranchiseRes = await request(app).delete(`/api/franchise/${createRes.body.id}`).set('Authorization', `Bearer ${adminToken}`);
     expect(deleteFranchiseRes.body).toEqual({ message: 'franchise deleted' });
+
+    const anonymousDeleteRes = await request(app).delete(`/api/franchise/${createRes.body.id}`);
+    expect(anonymousDeleteRes.status).toBe(401);
 });
